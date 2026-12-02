@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Preview: open files in iShell's Preview (reuses the running window over IPC), or start it with them.
+#   ishell-preview FILE...
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/preview.qml"
+if [ "$#" -gt 0 ]; then
+    FILES=""
+    for p in "$@"; do FILES="$FILES$(realpath -m -- "$p")|"; done
+    qs -p "$F" ipc call preview open "${FILES%|}" >/dev/null 2>&1 && exit 0
+    export ISHELL_PREVIEW_FILES="${FILES%|}"
+fi
+exec qs -p "$F" --no-duplicate

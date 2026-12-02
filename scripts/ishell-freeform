@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Freeform: open iShell's Freeform (reuses the running window over IPC), or start it. Images are added to the open board,
+# Freeform boards (.json) are imported.
+#   ishell-freeform [FILE...]
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/freeform.qml"
+if [ "$#" -gt 0 ]; then
+    FILES=""
+    for p in "$@"; do FILES="$FILES$(realpath -m -- "$p")|"; done
+    qs -p "$F" ipc call freeform open "${FILES%|}" >/dev/null 2>&1 && exit 0
+    export ISHELL_FREEFORM_FILES="${FILES%|}"
+fi
+exec qs -p "$F" --no-duplicate

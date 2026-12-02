@@ -1,0 +1,11 @@
+singleton RemindersStyle 1.0 RemindersStyle.qml
+RemindersButton 1.0 RemindersButton.qml
+RemindersField 1.0 RemindersField.qml
+RemindersCombo 1.0 RemindersCombo.qml
+RemindersDateField 1.0 RemindersDateField.qml
+RemindersCheck 1.0 RemindersCheck.qml
+RemindersMenu 1.0 RemindersMenu.qml
+MiniMonth 1.0 MiniMonth.qml
+ReminderRow 1.0 ReminderRow.qml
+singleton MacTokens 1.0 MacTokens.qml
+RemindersSwitch 1.0 RemindersSwitch.qml

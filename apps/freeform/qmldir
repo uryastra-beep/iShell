@@ -1,0 +1,6 @@
+singleton FFShapes 1.0 FFShapes.qml
+singleton FFPen 1.0 FFPen.qml
+FFItem 1.0 FFItem.qml
+FFBoard 1.0 FFBoard.qml
+FFPalette 1.0 FFPalette.qml
+FFThumb 1.0 FFThumb.qml

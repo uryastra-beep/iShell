@@ -1,0 +1,9 @@
+singleton CalendarStyle 1.0 CalendarStyle.qml
+CalendarButton 1.0 CalendarButton.qml
+CalendarMenu 1.0 CalendarMenu.qml
+MiniMonth 1.0 MiniMonth.qml
+CalendarGlass 1.0 CalendarGlass.qml
+CalendarField 1.0 CalendarField.qml
+CalendarCombo 1.0 CalendarCombo.qml
+CalendarCheck 1.0 CalendarCheck.qml
+CalendarDateField 1.0 CalendarDateField.qml

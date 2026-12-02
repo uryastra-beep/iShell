@@ -1,0 +1,30 @@
+singleton Pal 1.0 Pal.qml
+Card 1.0 Card.qml
+SettingRow 1.0 SettingRow.qml
+Select 1.0 Select.qml
+Toggle 1.0 Toggle.qml
+Slider 1.0 Slider.qml
+PushButton 1.0 PushButton.qml
+AppearancePane 1.0 AppearancePane.qml
+ControlCenterPane 1.0 ControlCenterPane.qml
+AboutPane 1.0 AboutPane.qml
+BatteryPane 1.0 BatteryPane.qml
+SoundPane 1.0 SoundPane.qml
+BluetoothPane 1.0 BluetoothPane.qml
+WifiPane 1.0 WifiPane.qml
+WallpaperPane 1.0 WallpaperPane.qml
+LanguagePane 1.0 LanguagePane.qml
+singleton SrpSettings 1.0 SrpSettings.qml
+ToggleRow 1.0 ToggleRow.qml
+SliderRow 1.0 SliderRow.qml
+DockPane 1.0 DockPane.qml
+IslandPane 1.0 IslandPane.qml
+MotionPane 1.0 MotionPane.qml
+OrderedWidgets 1.0 OrderedWidgets.qml
+NotificationsPane 1.0 NotificationsPane.qml
+PluginsPane 1.0 PluginsPane.qml
+DisplaysPane 1.0 DisplaysPane.qml
+KeyboardPane 1.0 KeyboardPane.qml
+NetworkPane 1.0 NetworkPane.qml
+GeneralPane 1.0 GeneralPane.qml
+AccountPane 1.0 AccountPane.qml

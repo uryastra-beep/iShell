@@ -1,0 +1,6 @@
+#!/bin/sh
+# Open iShell's Finder at a folder: reuse the running one (IPC) or start it there.
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/finder.qml"
+P="${1:-$HOME}"
+qs -p "$F" ipc call finder goTo "$P" >/dev/null 2>&1 || FINDER_PATH="$P" setsid -f qs -p "$F" --no-duplicate >/dev/null 2>&1

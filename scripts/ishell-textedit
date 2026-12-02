@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# TextEdit: open a document in iShell's TextEdit (a new window per document, like the Mac), or a blank one.
+#   ishell-textedit [FILE]
+# Builds the IShell.TextKit plugin on first use (cmake + g++ + Qt6 headers) and runs with QT_FONT_DPI=72 so "12 pt" is 12 px like on the Mac.
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/textedit.qml"
+K="$D/lib/ishell-textkit/build/qml"
+[ -f "$K/IShell/TextKit/qmldir" ] || "$D/scripts/build-textkit.sh" >/dev/null 2>&1 || { echo "ishell-textedit: could not build lib/ishell-textkit (needs cmake, g++, qt6-declarative)" >&2; exit 1; }
+[ "$#" -gt 0 ] && export ISHELL_TEXTEDIT_FILE="$(realpath -m -- "$1")"
+export QML_IMPORT_PATH="$K${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" QT_FONT_DPI=72
+# one process per document (no --no-duplicate), so every window is its own instance
+exec setsid -f qs -p "$F" >/dev/null 2>&1

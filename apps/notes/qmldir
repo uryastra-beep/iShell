@@ -1,0 +1,4 @@
+singleton NotesStyle 1.0 NotesStyle.qml
+NotesButton 1.0 NotesButton.qml
+NotesMenu 1.0 NotesMenu.qml
+DrawingPad 1.0 DrawingPad.qml

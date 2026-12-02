@@ -1,0 +1,17 @@
+name: Source checks
+on: [push, pull_request]
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse Python and check shell syntax
+        run: |
+          python3 - <<'PY'
+          import ast, subprocess
+          from pathlib import Path
+          for f in Path('.').rglob('*.py'):
+              ast.parse(f.read_text(), filename=str(f))
+          for f in [*Path('.').rglob('*.sh'), Path('bin/ishell'), Path('scripts/ishell-desktop')]:
+              subprocess.run(['bash', '-n', str(f)], check=True)
+          PY

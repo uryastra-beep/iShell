@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# IShell lock launcher. `ishell-lock` locks for real; `ishell-lock --test` opens plain windows (Esc quits, 60 s timeout).
+RUN="${XDG_RUNTIME_DIR:-/tmp}/ishell-lock"
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)/lock"
+pgrep -u "$(id -u)" -f "^qs -p $DIR" >/dev/null && exit 0
+mkdir -p "$RUN" && chmod 700 "$RUN"
+[ "${1:-}" = "--test" ] && export ISHELL_LOCK_TEST=1
+# PAM service with gnome-keyring (unlocks the login keyring on password unlock); only when installed, otherwise "login"
+[ -e /etc/pam.d/ishell-lock ] && export ISHELL_LOCK_PAM=ishell-lock
+# --boot: lock at login, while the loading screen still covers the desktop (a grim snapshot would only capture the logo)
+BOOT=0; [ "${1:-}" = "--boot" ] && BOOT=1
+# test mode uses ordinary layer windows: without this Hyprland fades them out when they close, which showed ~0.2 s of black after the unlock
+[ "${1:-}" = "--test" ] && hyprctl eval 'hl.layer_rule({ name = "ishell-lock-noanim", match = { namespace = "^ishell-lock-test$" }, no_anim = true })' >/dev/null 2>&1
+# snapshot each output first: the lock slides away over these (they are deleted when the lock exits)
+[ "$BOOT" = 1 ] || for n in $(hyprctl monitors -j | python3 -c 'import json,sys;print(" ".join(m["name"] for m in json.load(sys.stdin)))'); do
+    grim -o "$n" "$RUN/$n.png" &
+done
+wait
+exec qs -p "$DIR"

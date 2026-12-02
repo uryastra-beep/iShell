@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.log
+*.bak*
+ref/
+Referencias/
+.comodel/
+**/build/
+**/apple-icons/

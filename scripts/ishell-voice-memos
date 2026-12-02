@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -eu
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/voice-memos.qml"
+qs -p "$F" ipc call voicememos show >/dev/null 2>&1 && exit 0
+exec qs -p "$F" --no-duplicate

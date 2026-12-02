@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""ishell-tile <place>: macOS "Move & Resize" for the focused window (the Window menu and the ctrl+alt+arrow keys).
+place: left right top bottom top-left top-right bottom-left bottom-right fill center return
+The window is floated, then sized and moved to that part of its monitor, inside the bar and with an 8 px margin."""
+import json, os, subprocess, sys
+
+GAP = 8
+
+def hypr(*a):
+    return subprocess.run(["hyprctl", *a], capture_output=True, text=True).stdout
+
+def dispatch(lua):
+    if os.environ.get("ISHELL_TILE_DRY"):
+        print(lua); return
+    subprocess.run(["hyprctl", "dispatch", lua], capture_output=True)
+
+place = sys.argv[1] if len(sys.argv) > 1 else "fill"
+win = json.loads(hypr("activewindow", "-j") or "{}")
+if not win or not win.get("address"):
+    sys.exit(0)
+mons = json.loads(hypr("monitors", "-j"))
+mon = next((m for m in mons if m["id"] == win["monitor"]), mons[0])
+sc = mon["scale"] or 1
+rl, rt, rr, rb = mon.get("reserved", [0, 0, 0, 0])
+x0, y0 = mon["x"] + rl + GAP, mon["y"] + rt + GAP
+w = int(mon["width"] / sc) - rl - rr - 2 * GAP
+h = int(mon["height"] / sc) - rt - rb - 2 * GAP
+hw, hh = (w - GAP) // 2, (h - GAP) // 2
+
+rects = {
+    "fill": (x0, y0, w, h),
+    "left": (x0, y0, hw, h), "right": (x0 + hw + GAP, y0, hw, h),
+    "top": (x0, y0, w, hh), "bottom": (x0, y0 + hh + GAP, w, hh),
+    "top-left": (x0, y0, hw, hh), "top-right": (x0 + hw + GAP, y0, hw, hh),
+    "bottom-left": (x0, y0 + hh + GAP, hw, hh), "bottom-right": (x0 + hw + GAP, y0 + hh + GAP, hw, hh),
+    "center": (x0 + w // 6, y0 + h // 6, w * 2 // 3, h * 2 // 3),
+}
+if place == "return":
+    rects["return"] = (x0 + w // 6, y0 + h // 6, w * 2 // 3, h * 2 // 3)
+if place not in rects:
+    sys.exit("unknown place: " + place)
+x, y, rw, rh = rects[place]
+a = 'window = "address:%s"' % win["address"]
+if not win.get("floating"):
+    dispatch('hl.dsp.window.float({ action = "enable", %s })' % a)
+dispatch('hl.dsp.window.resize({ x = %d, y = %d, %s })' % (rw, rh, a))
+dispatch('hl.dsp.window.move({ x = %d, y = %d, %s })' % (x, y, a))

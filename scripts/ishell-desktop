@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+S="$HOME/.config/ishell/settings.json"
+on() { [[ ! -f "$S" ]] || [[ "$(jq -r ".desktop.$1" "$S")" != false ]]; }
+pids() { python3 "$D/scripts/runtime-pids.py" "$D/desktop/quickshell/$1"; }
+start_one() { [[ -n "$(pids "$1")" ]] || setsid -f qs -p "$D/desktop/quickshell/$1" -d >/dev/null 2>&1; }
+stop_one() { local pid; while read -r pid; do [[ -z "$pid" ]] || kill "$pid"; done < <(pids "$1"); }
+case "${1:-start}" in
+ start) on island && start_one ishell-island; on dock && start_one ishell-dock; true ;;
+ stop) stop_one ishell-island; stop_one ishell-dock ;;
+ status) for name in ishell-island ishell-dock; do printf '%s: %s\n' "$name" "$(pids "$name")"; done ;;
+ install) echo "Public desktop helpers run from the checkout; no shared config is copied." ;;
+ *) echo 'Usage: ishell desktop start|stop|status'; exit 2 ;;
+esac

@@ -1,0 +1,12 @@
+singleton MacDirs 1.0 MacDirs.qml
+singleton MacStyle 1.0 MacStyle.qml
+MacIcon 1.0 MacIcon.qml
+MacCapsule 1.0 MacCapsule.qml
+MacIconButton 1.0 MacIconButton.qml
+MacMenuPanel 1.0 MacMenuPanel.qml
+MacMenuItem 1.0 MacMenuItem.qml
+MacDialog 1.0 MacDialog.qml
+MacPush 1.0 MacPush.qml
+MacShadow 1.0 MacShadow.qml
+MacSavePanel 1.0 MacSavePanel.qml
+MacOpenPanel 1.0 MacOpenPanel.qml

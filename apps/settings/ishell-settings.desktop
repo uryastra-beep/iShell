@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+Comment=iShell settings: appearance and menu bar
+Exec=qs -p <iShell>/settings.qml
+Icon=ishell-settings
+Terminal=false
+Categories=Settings;
+StartupWMClass=com.ishell.settings

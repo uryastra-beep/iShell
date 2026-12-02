@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Native Calendar. No automatic demonstration, fixture import or desktop capture.
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/calendar.qml"
+qs -p "$F" ipc call calendar show >/dev/null 2>&1 && exit 0
+exec qs -p "$F" --no-duplicate

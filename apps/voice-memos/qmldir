@@ -1,0 +1,7 @@
+singleton VoiceStyle 1.0 VoiceStyle.qml
+singleton MacTokens 1.0 MacTokens.qml
+VoiceButton 1.0 VoiceButton.qml
+VoiceField 1.0 VoiceField.qml
+VoiceMenu 1.0 VoiceMenu.qml
+VoiceCombo 1.0 VoiceCombo.qml
+Waveform 1.0 Waveform.qml

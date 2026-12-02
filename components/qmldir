@@ -1,0 +1,20 @@
+GradientArt 1.0 GradientArt.qml
+BarButton 1.0 BarButton.qml
+GlassPanel 1.0 GlassPanel.qml
+MenuRow 1.0 MenuRow.qml
+GlassSwitch 1.0 GlassSwitch.qml
+GlassSlider 1.0 GlassSlider.qml
+NotificationCard 1.0 NotificationCard.qml
+CCText 1.0 CCText.qml
+singleton CC 1.0 CC.qml
+CCIcon 1.0 CCIcon.qml
+CCMask 1.0 CCMask.qml
+CCSurf 1.0 CCSurf.qml
+CCRound 1.0 CCRound.qml
+CCTall 1.0 CCTall.qml
+CCMenu 1.0 CCMenu.qml
+CCPill 1.0 CCPill.qml
+CCTile 1.0 CCTile.qml
+DesktopRow 1.0 DesktopRow.qml
+DynamicWallpaper 1.0 DynamicWallpaper.qml
+CCGlass 1.0 CCGlass.qml

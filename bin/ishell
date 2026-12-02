@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# ishell: start / stop / restart iShell and open its apps.
+#   ishell start | stop | restart | status | log
+#   ishell desktop install|start|stop|status   (the Dynamic Island and Dock, on by default)
+#   ishell forcequit | tile <left|right|top|bottom|top-left|...|fill|center>
+#   ishell settings | finder [folder] | preview [file...] | freeform [file...] | textedit [file] | photos [file-or-folder] | notes | calendar | lock [--test] | spotlight | launchpad | mission
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+
+pids() { python3 "$D/scripts/runtime-pids.py" "$D"; }
+
+case "${1:-start}" in
+  start)
+    if [ -n "$(pids)" ]; then echo "iShell is already running"; exit 0; fi
+    setsid -f qs -p "$D" -d > "${XDG_RUNTIME_DIR:-/tmp}/ishell.log" 2>&1
+    "$D/scripts/ishell-desktop" start
+    echo "iShell started" ;;
+  stop)
+    for p in $(pids); do kill "$p"; done; "$D/scripts/ishell-desktop" stop; echo "iShell stopped" ;;
+  restart)
+    for p in $(pids); do kill "$p"; done; sleep 1
+    setsid -f qs -p "$D" -d > "${XDG_RUNTIME_DIR:-/tmp}/ishell.log" 2>&1
+    "$D/scripts/ishell-desktop" stop; sleep 1; "$D/scripts/ishell-desktop" start; echo "iShell restarted" ;;
+  status)
+    if [ -n "$(pids)" ]; then echo "running (pid $(pids | head -1))"; else echo "not running"; exit 1; fi ;;
+  log)       exec qs log -p "$D" ;;
+  desktop)   shift; exec "$D/scripts/ishell-desktop" "$@" ;;
+  settings)  exec qs -p "$D/settings.qml" --no-duplicate ;;
+  photos)    shift; exec "$D/scripts/ishell-photos" "$@" ;;
+  preview|vistaprevia) shift; exec "$D/scripts/ishell-preview" "$@" ;;
+  freeform|pizarra) shift; exec "$D/scripts/ishell-freeform" "$@" ;;
+  textedit)  shift; exec "$D/scripts/ishell-textedit" "$@" ;;
+  notes|notas) exec "$D/scripts/ishell-notes" ;;
+  calendar|calendario) exec "$D/scripts/ishell-calendar" ;;
+  reminders|recordatorios) exec "$D/scripts/ishell-reminders" ;;
+  voice-memos|voicememos|grabadora) exec "$D/scripts/ishell-voice-memos" ;;
+  finder)    shift; exec "$D/scripts/ishell-finder" "$@" ;;
+  lock)      shift; exec "$D/scripts/ishell-lock" "$@" ;;
+  spotlight) exec qs -p "$D" ipc call spotlight toggle ;;
+  forcequit) exec qs -p "$D" ipc call forcequit toggle ;;
+  tile)      shift; exec "$D/scripts/ishell-tile" "$@" ;;
+  launchpad) exec qs -p "$D" ipc call launchpad toggle ;;
+  mission)   exec qs -p "$D" ipc call mission toggle ;;
+  *) sed -n '2,4p' "$0"; exit 2 ;;
+esac

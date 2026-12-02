@@ -1,0 +1,26 @@
+-- iShell for Hyprland (Lua config). install.sh fills in @ISHELL@ and writes this to ~/.config/ishell/hyprland.lua.
+-- Load it from your hyprland.lua with:  dofile(os.getenv("HOME") .. "/.config/ishell/hyprland.lua")
+local ISHELL = "@ISHELL@"
+local ishell = ISHELL .. "/bin/ishell"
+
+-- start iShell with the session (a second launch does nothing)
+hl.exec_cmd(ishell .. " start")
+
+-- keys: Spotlight, Mission Control, Launchpad, Finder, lock screen
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(ishell .. " spotlight"))
+hl.bind("F3", hl.dsp.exec_cmd(ishell .. " mission"))
+hl.bind("F4", hl.dsp.exec_cmd(ishell .. " launchpad"))
+hl.bind("SUPER + E", hl.dsp.exec_cmd(ishell .. " finder"))
+hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd(ishell .. " lock"), { locked = true })
+
+-- Force Quit (alt+cmd+esc on a Mac) and Move & Resize / window tiling (ctrl+alt+arrows, F = fill, C = center)
+hl.bind("SUPER + ALT + ESCAPE", hl.dsp.exec_cmd(ishell .. " forcequit"))
+for key, place in pairs({ Left = "left", Right = "right", Up = "top", Down = "bottom", F = "fill", C = "center" }) do
+    hl.bind("CTRL + ALT + " .. key, hl.dsp.exec_cmd(ishell .. " tile " .. place))
+end
+
+-- windows like macOS: hairline border, big soft shadow, 12 px corners
+hl.config({
+    general = { border_size = 1, col = { active_border = "rgba(ffffff22)", inactive_border = "rgba(ffffff14)" } },
+    decoration = { rounding = 12, shadow = { enabled = true, range = 44, render_power = 3, color = "rgba(00000070)" } },
+})

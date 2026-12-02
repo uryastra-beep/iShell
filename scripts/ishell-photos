@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# One standalone gallery; open files from Finder in that same window.
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/photos.qml"
+if [ "$#" -gt 0 ]; then
+    P=$(realpath -m -- "$1")
+    qs -p "$F" ipc call photos open "$P" >/dev/null 2>&1 && exit 0
+    export ISHELL_PHOTOS_PATH="$P"
+fi
+exec qs -p "$F" --no-duplicate

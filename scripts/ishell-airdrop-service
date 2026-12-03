@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ishell-airdrop-service install|status|start|stop|uninstall
+# The AirDrop app (airdrop.qml) talks to a daemon over $XDG_RUNTIME_DIR/airdrop.sock. The daemon is scripts/airdrop/receiver.py
+# (LocalSend v2, stdlib Python); this installs it as the user unit localsend-airdrop. Never run it with the LocalSend GUI (same port 53317).
+# Needs: python3, openssl. The firewall must allow 53317 tcp/udp on your LAN.
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+U="$HOME/.config/systemd/user/localsend-airdrop.service"
+case "${1:-status}" in
+  install)
+    command -v systemctl >/dev/null || { echo "systemd user session not found" >&2; exit 1; }
+    command -v openssl >/dev/null || { echo "missing openssl (sudo pacman -S --needed openssl)" >&2; exit 1; }
+    mkdir -p "$(dirname "$U")"
+    if [ -e "$U" ] && ! grep -q "$D/scripts/airdrop/receiver.py" "$U"; then echo "kept your existing $U"; else sed "s#@ISHELL@#$D#g" "$D/systemd/localsend-airdrop.service.in" > "$U"; fi
+    systemctl --user daemon-reload && systemctl --user enable --now localsend-airdrop ;;
+  start|stop) systemctl --user "$1" localsend-airdrop ;;
+  uninstall) systemctl --user disable --now localsend-airdrop 2>/dev/null; rm -f "$U"; systemctl --user daemon-reload ;;
+  status)
+    S="${AIRDROP_SOCK:-${XDG_RUNTIME_DIR:-/tmp}/airdrop.sock}"
+    if [ -S "$S" ] && curl -s --max-time 3 --unix-socket "$S" http://localhost/ >/dev/null 2>&1; then echo "AirDrop service: running ($S)"
+    elif [ -S "$S" ]; then echo "AirDrop service: socket exists but does not answer ($S)"; exit 1
+    else echo "AirDrop service: not running. Install it with: ishell airdrop-service install"; exit 1; fi ;;
+  *) sed -n '2,5p' "$0"; exit 2 ;;
+esac

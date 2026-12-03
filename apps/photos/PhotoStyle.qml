@@ -6,6 +6,7 @@ import "../../"
 
 Singleton {
     id: s
+    property var copiedEdits: null   // "Copiar ediciones" of the photo editor
     property string mode: Quickshell.env("ISHELL_PHOTOS_THEME") || "auto"
     readonly property bool dark: mode === "dark" || (mode === "auto" && Theme.dark)
     readonly property color canvas: dark ? "#1e1e1e" : "#f7f8f8"

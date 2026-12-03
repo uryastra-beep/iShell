@@ -20,6 +20,18 @@ QtObject {
     }
 
     readonly property var dict: ({
+        // screen time
+        "Screen Time": "Tiempo en pantalla", "Daily Average": "Promedio diario", "avg.": "prom.",
+        "Today": "Hoy", "Yesterday": "Ayer", "This week": "Esta semana", "Last week": "Semana pasada", "Most Used": "Más usadas",
+        "Day": "Día", "Week": "Semana", "Total": "Total", "Total screen time": "Tiempo en pantalla total",
+        "Last update: today,": "Última actualización: hoy,", "from last week": "desde la semana pasada",
+        "Show More": "Mostrar más", "Screenshot": "Captura de pantalla", "Full Screen": "Pantalla completa", "Selection": "Selección", "Full Screen captures the whole screen at once and you crop it in Markup. Selection opens the region overlay first.": "Pantalla completa captura todo al instante y la recortas en Markup. Selección abre primero el selector de región.", "Show Less": "Mostrar menos",
+        "Pickups": "Consultas", "Most Pickups": "Con más consultas", "Total Pickups": "Consultas en total", "Used After First Pickup": "Usadas tras primera consulta",
+        "Social": "Redes sociales", "Games": "Juegos", "Entertainment": "Entretenimiento", "Productivity": "Productividad", "Creativity": "Creatividad",
+        "Information & Reading": "Información y lectura", "Utilities": "Utilidades",
+        "See how much time you spend at this PC, per day and per app. Time counts while you are at the computer and pauses when you are away.": "Obtén información sobre el tiempo que pasas ante este PC, por día y por app. El tiempo cuenta mientras estás en el equipo y se pausa cuando te alejas.",
+        "No per-app data yet. It fills in as you use the PC, once the Dynamic Island is running with Screen Time tracking on.": "Aún no hay datos por app. Se llenan mientras usas el PC, cuando la Dynamic Island está activa con el seguimiento de Tiempo en pantalla.",
+        "Track PC Screen Time": "Medir el tiempo en pantalla del PC", "Counts active time, pickups and notifications per app. Pauses after 60 s without input.": "Cuenta el tiempo activo, las consultas y las notificaciones por app. Se pausa tras 60 s sin actividad.",
         "Activation": "Activación", "Button only": "Solo botón",
         "Changing this option restarts Siri. Finish your current request first.": "Cambiar esta opción reinicia Siri. Termina primero tu petición actual.",
         "Could not change activation.": "No se pudo cambiar la activación.",

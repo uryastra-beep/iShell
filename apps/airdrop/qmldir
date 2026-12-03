@@ -1,0 +1,20 @@
+singleton AirStyle 1.0 AirStyle.qml
+AirMark 1.0 AirMark.qml
+AirAvatar 1.0 AirAvatar.qml
+AirStar 1.0 AirStar.qml
+AirTool 1.0 AirTool.qml
+AirBtn 1.0 AirBtn.qml
+AirSwitch 1.0 AirSwitch.qml
+AirSeg 1.0 AirSeg.qml
+AirCheck 1.0 AirCheck.qml
+AirField 1.0 AirField.qml
+AirBadge 1.0 AirBadge.qml
+AirMenu 1.0 AirMenu.qml
+AirDialog 1.0 AirDialog.qml
+AirEmpty 1.0 AirEmpty.qml
+Req 1.0 Req.qml
+AirThumb 1.0 AirThumb.qml
+RadarView 1.0 RadarView.qml
+ReceivedView 1.0 ReceivedView.qml
+DevicesView 1.0 DevicesView.qml
+SettingsView 1.0 SettingsView.qml

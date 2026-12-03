@@ -1,0 +1,14 @@
+[Unit]
+Description=iShell AirDrop daemon (LocalSend v2: receive, send, local control socket)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u @ISHELL@/scripts/airdrop/receiver.py
+Restart=always
+RestartSec=5
+Nice=10
+MemoryMax=300M
+
+[Install]
+WantedBy=default.target

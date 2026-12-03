@@ -3,11 +3,11 @@
 set -euo pipefail
 D=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 DEST_HOME="${ISHELL_INSTALL_HOME:-$HOME}"
-START=0; HYPR=0; DRY=0; CHECK=0
+START=0; HYPR=0; DRY=0; CHECK=0; AIR=0
 for argument in "$@"; do
  case "$argument" in
-  --start) START=1 ;; --no-start) START=0 ;; --hypr) HYPR=1 ;; --dry-run) DRY=1 ;; --check) CHECK=1 ;;
-  -h|--help) printf '%s\n' 'Usage: bash install.sh [--check] [--dry-run] [--start] [--hypr]' 'Default: install app launchers and configuration without starting or changing your current desktop.'; exit 0 ;;
+  --start) START=1 ;; --no-start) START=0 ;; --hypr) HYPR=1 ;; --dry-run) DRY=1 ;; --check) CHECK=1 ;; --airdrop) AIR=1 ;;
+  -h|--help) printf '%s\n' 'Usage: bash install.sh [--check] [--dry-run] [--start] [--hypr] [--airdrop]' '  --airdrop  also install the AirDrop daemon (LocalSend v2) as the user service localsend-airdrop; needs openssl and curl' 'Default: install app launchers and configuration without starting or changing your current desktop.'; exit 0 ;;
   *) printf 'Unknown option: %s\n' "$argument" >&2; exit 2 ;;
  esac
 done
@@ -56,7 +56,9 @@ for key,name,icon in [('finder','Finder','finder.png'),('textedit','TextEdit','t
     (dest/f'com.ishell.{key}.desktop').write_text(f'[Desktop Entry]\nType=Application\nName={name}\nComment=iShell public preview\nExec={quoted(root/"scripts"/f"ishell-{key}")}\nIcon={root/"assets"/icon}\nTerminal=false\nCategories=Utility;\nStartupWMClass=com.ishell.{key}\n')
 (dest/'com.ishell.settings.desktop').write_text(f'[Desktop Entry]\nType=Application\nName=iShell Settings\nExec={quoted(root/"bin/ishell")} settings\nIcon=preferences-system\nTerminal=false\nCategories=Settings;\n')
 PY
+sed "s#@ISHELL@#$D#g" "$D/apps/airdrop/ishell-airdrop.desktop.in" > "$apps/ishell-airdrop.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$apps" || true
+if [[ "$AIR" = 1 ]]; then "$D/scripts/ishell-airdrop-service" install; fi
 line='dofile(os.getenv("HOME") .. "/.config/ishell/hyprland.lua")'
 hl="$DEST_HOME/.config/hypr/hyprland.lua"
 if [[ "$HYPR" = 1 ]]; then

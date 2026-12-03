@@ -33,6 +33,8 @@ case "${1:-start}" in
   calendar|calendario) exec "$D/scripts/ishell-calendar" ;;
   reminders|recordatorios) exec "$D/scripts/ishell-reminders" ;;
   voice-memos|voicememos|grabadora) exec "$D/scripts/ishell-voice-memos" ;;
+  airdrop-service) shift; exec "$D/scripts/ishell-airdrop-service" "$@" ;;
+  airdrop)   shift; exec "$D/scripts/ishell-airdrop" "$@" ;;
   finder)    shift; exec "$D/scripts/ishell-finder" "$@" ;;
   lock)      shift; exec "$D/scripts/ishell-lock" "$@" ;;
   spotlight) exec qs -p "$D" ipc call spotlight toggle ;;

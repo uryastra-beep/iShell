@@ -9,6 +9,7 @@ AppearancePane 1.0 AppearancePane.qml
 ControlCenterPane 1.0 ControlCenterPane.qml
 AboutPane 1.0 AboutPane.qml
 BatteryPane 1.0 BatteryPane.qml
+ScreenTimePane 1.0 ScreenTimePane.qml
 SoundPane 1.0 SoundPane.qml
 BluetoothPane 1.0 BluetoothPane.qml
 WifiPane 1.0 WifiPane.qml
@@ -28,3 +29,4 @@ KeyboardPane 1.0 KeyboardPane.qml
 NetworkPane 1.0 NetworkPane.qml
 GeneralPane 1.0 GeneralPane.qml
 AccountPane 1.0 AccountPane.qml
+AssistantPane 1.0 AssistantPane.qml

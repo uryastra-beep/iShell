@@ -2,3 +2,4 @@ singleton PhotoStyle 1.0 PhotoStyle.qml
 PhotoButton 1.0 PhotoButton.qml
 PhotoSlider 1.0 PhotoSlider.qml
 PhotoGlass 1.0 PhotoGlass.qml
+PhotoEditor 1.0 PhotoEditor.qml

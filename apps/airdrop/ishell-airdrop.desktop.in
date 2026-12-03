@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Airdrop
+Comment=Send files to your phone and manage what you received (LocalSend)
+Exec=@ISHELL@/scripts/ishell-airdrop
+Icon=@ISHELL@/assets/airdrop.png
+Terminal=false
+Categories=Utility;Network;
+StartupWMClass=com.ishell.airdrop

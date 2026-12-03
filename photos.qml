@@ -15,6 +15,24 @@ ShellRoot {
     property var items: []
     property string folder: ""
     property string requested: Quickshell.env("ISHELL_PHOTOS_PATH") || ""
+    // ---- picker mode (xdg-desktop-portal FileChooser): PHOTOS_PICK_OUT=<result json file>; set by scripts/ishell-portal.py
+    readonly property string pickOut: Quickshell.env("PHOTOS_PICK_OUT") || ""
+    readonly property bool picking: pickOut !== ""
+    readonly property bool pickMulti: Quickshell.env("PHOTOS_PICK_MULTI") === "1"
+    readonly property string pickLabel: Quickshell.env("PHOTOS_PICK_LABEL") || "Choose"
+    readonly property string pickKinds: Quickshell.env("PHOTOS_PICK_KINDS") || ""   // "image", "video" or "" for both
+    property var pickSet: ({})
+    readonly property var pickList: Object.keys(pickSet)
+    function pickToggle(path) {
+        const s = pickMulti ? Object.assign({}, pickSet) : ({});
+        if (pickMulti && s[path]) delete s[path]; else s[path] = true;
+        pickSet = s;
+    }
+    function pickDone(paths) {
+        pickWrite.command = ["sh", "-c", "printf '%s' \"$1\" > \"$2\"", "x", JSON.stringify({ paths: paths }), pickOut];
+        pickWrite.running = true;
+    }
+    Process { id: pickWrite; onExited: Qt.quit() }
     property string section: "Library"
         property string query: ""
     property string timeView: "All Photos"
@@ -37,6 +55,7 @@ ShellRoot {
     property bool viewing: false
     property bool sidebar: true
     property bool infoOpen: false
+    property bool editing: false
     property bool fullscreen: false
     property bool controls: true
     property bool reducedMotion: Quickshell.env("ISHELL_REDUCED_MOTION") === "1"
@@ -54,6 +73,7 @@ ShellRoot {
         if (section === "Favorites" && !it.favorite) return false;
         if (section === "Videos" && it.kind !== "video") return false;
         if (section === "Photos" && it.kind !== "image") return false;
+        if (picking && pickKinds !== "" && it.kind !== pickKinds) return false;
         if (section === "Screenshots" && !/screenshot|screen shot|captura/i.test(it.name)) return false;
         return !query || it.name.toLowerCase().indexOf(query.toLowerCase()) >= 0;
     })
@@ -100,7 +120,7 @@ ShellRoot {
     function dateText(it) { return it ? Qt.formatDateTime(new Date(it.mtime * 1000), "MMMM d, yyyy 'at' h:mm AP") : ""; }
     function reveal() { if (current) Quickshell.execDetached([Quickshell.shellPath("scripts/ishell-finder"), current.path.substring(0, current.path.lastIndexOf("/"))]); }
     onShownChanged: { selected = Math.max(0, Math.min(selected, shown.length - 1)); if (!shown.length) back(); }
-    IpcHandler { target: "photos"; function open(path: string): void { app.load(path); } }
+    IpcHandler { target: "photos"; enabled: !app.picking; function open(path: string): void { app.load(path); } }
     Component.onCompleted: load(requested)
     Timer { id: feedbackTimer; interval: 4000; onTriggered: app.feedback = "" }
     Process {
@@ -145,7 +165,7 @@ ShellRoot {
 
     FloatingWindow {
         id: window
-        title: "Photos"
+        title: Quickshell.env("PHOTOS_PICK_TITLE") || "Photos"
         implicitWidth: 1144; implicitHeight: 756
         minimumSize: Qt.size(680, 420)
         color: PhotoStyle.canvas
@@ -274,6 +294,24 @@ ShellRoot {
                 x: side.width; width: parent.width - x; height: parent.height
                 Rectangle { anchors.fill: parent; color: app.fullscreen ? "#070708" : PhotoStyle.canvas }
 
+                Rectangle {
+                    visible: app.picking
+                    z: 300; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 58
+                    color: PhotoStyle.canvas
+                    Rectangle { width: parent.width; height: 1; color: "#33FFFFFF" }
+                    Text { x: 16; anchors.verticalCenter: parent.verticalCenter; color: PhotoStyle.text; opacity: 0.6; font.pixelSize: 12
+                        text: app.pickList.length ? app.pickList.length + (app.pickList.length === 1 ? " item selected" : " items selected") : "Click to select, double-click to choose" }
+                    Row {
+                        anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } spacing: 10
+                        Rectangle { width: 82; height: 28; radius: 14; color: PhotoStyle.capsule
+                            Text { anchors.centerIn: parent; text: "Cancel"; color: PhotoStyle.text; font.pixelSize: 13 }
+                            MouseArea { anchors.fill: parent; onClicked: Qt.quit() } }
+                        Rectangle { width: 92; height: 28; radius: 14; color: PhotoStyle.accent; opacity: app.pickList.length ? 1 : 0.4
+                            Text { anchors.centerIn: parent; text: app.pickLabel; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            MouseArea { anchors.fill: parent; enabled: app.pickList.length > 0; onClicked: app.pickDone(app.pickList) } }
+                    }
+                }
+
                 // Full-bleed library tiles. The toolbar floats over the photo grid, as in the approved Mac capture.
                 GridView {
                     id: grid
@@ -283,7 +321,7 @@ ShellRoot {
                     model: app.shown
                     cellWidth: width / Math.max(2, Math.round(width / app.tileSize))
                     cellHeight: cellWidth
-                    topMargin: 0; bottomMargin: 36
+                    topMargin: 0; bottomMargin: app.picking ? 94 : 36
                     currentIndex: app.selected
                     ScrollBar.vertical: ScrollBar {}
                     delegate: Item {
@@ -302,7 +340,11 @@ ShellRoot {
                         Rectangle { anchors.fill: parent; anchors.margins: 2; color: "transparent"; border.width: app.selected === tile.index && grid.activeFocus ? 3 : 0; border.color: PhotoStyle.accent }
                         PhotoButton { anchors.left: parent.left; anchors.bottom: parent.bottom; symbol: "photos/heart.fill"; ink: "white"; visible: tile.modelData.favorite; enabled: false; opacity: 1 }
                         Rectangle { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 7; width: 28; height: 22; radius: 6; color: "#80000000"; visible: tile.modelData.kind === "video"; PhotoButton { anchors.centerIn: parent; symbol: "play.fill"; ink: "white"; enabled: false; opacity: 1 } }
-                        MouseArea { anchors.fill: parent; onClicked: { app.selected = tile.index; grid.forceActiveFocus(); } onDoubleClicked: { app.show(tile.index); scene.forceActiveFocus(); } }
+                        Rectangle { visible: app.picking && !!app.pickSet[tile.modelData.path]; anchors.fill: parent; anchors.margins: 1; color: "#4D0A84FF"; border.width: 3; border.color: PhotoStyle.accent
+                            Rectangle { anchors { right: parent.right; top: parent.top; margins: 8 } width: 24; height: 24; radius: 12; color: PhotoStyle.accent; Text { anchors.centerIn: parent; text: "\u2713"; color: "white"; font.pixelSize: 15; font.bold: true } } }
+                        MouseArea { anchors.fill: parent
+                            onClicked: { app.selected = tile.index; grid.forceActiveFocus(); if (app.picking) app.pickToggle(tile.modelData.path); }
+                            onDoubleClicked: { if (app.picking) app.pickDone([tile.modelData.path]); else { app.show(tile.index); scene.forceActiveFocus(); } } }
                         Accessible.role: Accessible.Button; Accessible.name: modelData.name
                         Accessible.onPressAction: app.show(index)
                     }
@@ -490,6 +532,7 @@ ShellRoot {
                         PhotoButton { symbol: "info.circle"; text: "Photo information"; enabled: !!app.current; selected: app.infoOpen; onClicked: { app.infoOpen = !app.infoOpen; if (app.infoOpen) app.readInfo(); } }
                         PhotoButton { symbol: "square.and.arrow.up"; text: "Share"; enabled: !!app.current; onClicked: shareMenu.popup() }
                         PhotoButton { symbol: app.current && app.current.favorite ? "photos/heart.fill" : "photos/heart"; text: "Favorite"; enabled: !!app.current && !mutation.running; ink: app.current && app.current.favorite ? "#f04457" : PhotoStyle.icon; onClicked: app.favorite() }
+                        PhotoButton { symbol: "slider.horizontal.3"; text: "Edit"; enabled: !!app.current; visible: app.viewing; onClicked: { player.pause(); app.editing = true; } }
                         PhotoButton { symbol: "photos/rotate.left"; text: "Rotate view left"; enabled: app.viewing && app.current && app.current.kind === "image"; visible: app.viewing; onClicked: app.angle -= 90 }
                         PhotoButton { symbol: "magnifyingglass"; text: "Search"; visible: !app.viewing; onClicked: { search.visible = !search.visible; if (search.visible) search.forceActiveFocus(); else app.query = ""; } }
                         PhotoButton { symbol: "plus"; text: "Open folder or file"; visible: !app.viewing; onClicked: openMenu.popup() }
@@ -591,6 +634,14 @@ ShellRoot {
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 64; z: 30; visible: app.feedback !== ""; width: Math.min(parent.width - 48, toast.implicitWidth + 36); height: toast.implicitHeight + 24; radius: 14; color: "#ed323235"; Text { id: toast; anchors.centerIn: parent; width: Math.min(implicitWidth, content.width - 84); text: app.feedback; wrapMode: Text.WordWrap; color: "white"; font.family: Theme.fontFamily; font.pixelSize: 13 } }
             }
         }
+                Loader {   // the iPhone-style editor covers the whole window
+                    anchors.fill: parent; z: 100; active: app.editing && !!app.current
+                    sourceComponent: PhotoEditor {
+                        path: app.current ? app.current.path : ""; isVideo: !!app.current && app.current.kind === "video"
+                        onClosed: app.editing = false
+                        onSaved: p => { app.editing = false; app.load(p); }
+                    }
+                }
         // Applies to this app window only; no compositor rules or shell reloads.
         onVisibleChanged: if (visible) scene.forceActiveFocus()
     }

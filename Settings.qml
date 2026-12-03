@@ -106,7 +106,7 @@ Singleton {
     readonly property bool notifSound: notifications.sound !== false
     readonly property bool notifPreviews: notifications.previews !== false
 
-    // title bar buttons: { "redQuits": true, "yellowToTray": true } (read by ~/scripts/genie-close.py and the tray menu)
+    // title bar buttons: { "redQuits": true, "yellowToTray": true } (read by scripts/ishell-window and the tray menu)
     readonly property var windows: data.windows && typeof data.windows === "object" ? data.windows : ({})
     readonly property bool redQuits: windows.redQuits !== false
     readonly property bool yellowToTray: windows.yellowToTray !== false

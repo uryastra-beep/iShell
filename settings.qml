@@ -19,6 +19,8 @@ ShellRoot {
           { id: "battery", name: I18n.tr("Battery"), glyph: "\u{f0079}", bg: "#30d158" },
           { id: "displays", name: I18n.tr("Displays"), glyph: "\u{f0379}", bg: "#0a84ff" },
           { id: "keyboard", name: I18n.tr("Keyboard"), glyph: "\u{f030c}", bg: "#8e8e93" } ],
+        // Wellbeing: its own group, like Focus / Screen Time in System Settings
+        [ { id: "screentime", name: I18n.tr("Screen Time"), image: "assets/screentime/icon.png", bg: "transparent" } ],
         [ { id: "dock", name: I18n.tr("Desktop & Dock"), glyph: "\u{f056e}", bg: "#0a84ff",
             tabs: [ { id: "dock", name: I18n.tr("Dock") }, { id: "island", name: I18n.tr("Dynamic Island") }, { id: "control", name: I18n.tr("Control Center") } ] },
           { id: "plugins", name: I18n.tr("Plugins"), glyph: "\uf12e", bg: "#bf5af2" } ],
@@ -190,6 +192,7 @@ ShellRoot {
     Component { id: cBluetooth; BluetoothPane {} }
     Component { id: cSound; SoundPane {} }
     Component { id: cBattery; BatteryPane {} }
+    Component { id: cScreenTime; ScreenTimePane {} }
     Component { id: cAbout; AboutPane {} }
     Component { id: cAppearance; AppearancePane {} }
     Component { id: cControl; ControlCenterPane {} }
@@ -206,7 +209,7 @@ ShellRoot {
     Component { id: cGeneral; GeneralPane {} }
     Component { id: cAccount; AccountPane {} }
     function paneFor(id) {
-        return ({ wifi: cWifi, bluetooth: cBluetooth, sound: cSound, battery: cBattery, about: cAbout,
+        return ({ wifi: cWifi, bluetooth: cBluetooth, sound: cSound, battery: cBattery, screentime: cScreenTime, about: cAbout,
                   appearance: cAppearance, control: cControl, wallpaper: cWallpaper, language: cLanguage, dock: cDock, island: cIsland, motion: cMotion, notifications: cNotifications, plugins: cPlugins, displays: cDisplays, keyboard: cKeyboard, network: cNetwork, general: cGeneral, account: cAccount })[id] || cAbout;
     }
 }

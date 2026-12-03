@@ -16,6 +16,29 @@ ShellRoot {
 
     // ---- state
     property string path: Quickshell.env("FINDER_PATH") || Quickshell.env("HOME")
+    // ---- picker mode (xdg-desktop-portal FileChooser): FINDER_PICK_OUT=<result json file>; set by scripts/ishell-portal.py
+    readonly property string pickOut: Quickshell.env("FINDER_PICK_OUT") || ""
+    readonly property bool picking: pickOut !== ""
+    readonly property bool pickMulti: Quickshell.env("FINDER_PICK_MULTI") === "1"
+    readonly property bool pickDirs: Quickshell.env("FINDER_PICK_DIRS") === "1"
+    readonly property bool pickSave: Quickshell.env("FINDER_PICK_SAVE") === "1"
+    readonly property string pickLabel: Quickshell.env("FINDER_PICK_LABEL") || (pickSave ? "Save" : pickDirs ? "Choose" : "Open")
+    readonly property string pickTitle: Quickshell.env("FINDER_PICK_TITLE") || ""
+    readonly property var pickGlobs: (Quickshell.env("FINDER_PICK_GLOBS") || "").split("|").filter(g => g !== "")
+    readonly property var pickRe: pickGlobs.length ? new RegExp("^(" + pickGlobs.map(g => g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")).join("|") + ")$", "i") : null
+    readonly property int pickBarH: picking ? 58 : 0
+    property string pickName: Quickshell.env("FINDER_PICK_NAME") || ""
+    function pickDone(paths) {
+        pickWrite.command = ["sh", "-c", "printf '%s' \"$1\" > \"$2\"", "x", JSON.stringify({ paths: paths }), pickOut];
+        pickWrite.running = true;
+    }
+    Process { id: pickWrite; onExited: Qt.quit() }
+    function pickConfirm() {
+        if (pickSave) { if (pickName.trim() !== "") pickDone([path + "/" + pickName.trim()]); return; }
+        const ps = selPaths.filter(p => { const it = itemFor(p); return it && (pickDirs ? it.kind === "dir" : it.kind !== "dir"); });
+        if (ps.length) pickDone(pickMulti ? ps : [ps[0]]);
+        else if (pickDirs && !isTrash && !isRecents && !isTagView) pickDone([path]);
+    }
     property var backStack: []
     property var fwdStack: []
     property string view: "icons"             // icons | list | columns | gallery
@@ -53,6 +76,8 @@ ShellRoot {
         const q = query.trim().toLowerCase();
         let list = isSearch ? searchItems.slice() : items.slice();
         if (q !== "" && !isSearch) list = list.filter(it => it.label.toLowerCase().indexOf(q) >= 0);
+        if (picking && pickDirs) list = list.filter(it => it.kind === "dir");
+        else if (picking && pickRe) list = list.filter(it => it.kind === "dir" || pickRe.test(it.label));
         const k = sortKey, dir = sortDesc ? -1 : 1;
         list.sort((a, b) => {
             let r = 0;
@@ -287,6 +312,12 @@ ShellRoot {
     readonly property var textExt: /\.(txt|md|markdown|rtf|html?|json|ya?ml|toml|ini|conf|cfg|log|csv|xml|py|js|ts|sh|c|h|cpp|rs|go|qml|css|lua|desktop)$/i
     function openItem(it) {
         const p = it.path;
+        if (picking) {
+            if (it.kind === "dir") go(p);
+            else if (!pickDirs && !pickSave) pickDone([p]);
+            else if (pickSave) pickName = it.label;
+            return;
+        }
         if (isTrash && it.kind !== "dir") return;
         if (it.kind === "dir") go(p);
         else if (it.kind === "app") Quickshell.execDetached(["gio", "launch", p]);
@@ -365,7 +396,7 @@ ShellRoot {
         for (const p of parts) { acc += "/" + p; out.push({ name: p, path: acc, disk: false }); }
         return out;
     }
-    readonly property string title: isTagView ? tagLabel(tagName) : isRecents ? "Recents" : isTrash ? "Trash" : path === "/" ? "Macintosh HD" : path.substring(path.lastIndexOf("/") + 1)
+    readonly property string title: picking && pickTitle !== "" ? pickTitle : isTagView ? tagLabel(tagName) : isRecents ? "Recents" : isTrash ? "Trash" : path === "/" ? "Macintosh HD" : path.substring(path.lastIndexOf("/") + 1)
 
     // sidebar rows; a row with `head` is a section title
     readonly property var places: {
@@ -468,6 +499,7 @@ ShellRoot {
     function selectAll() { const s = ({}); for (const it of shown) s[it.path] = true; sel = s; }
     IpcHandler {
         target: "finder"
+        enabled: !app.picking
         function newFolder(): void { app.newFolder(); }
         function newFolderWithSelection(): void { app.newFolderWithSelection(); }
         function openSelection(): void { app.openSel(); }
@@ -584,6 +616,8 @@ ShellRoot {
         command: ["hyprctl", "eval", "hl.window_rule({ match = { class = \"^(com.ishell.finder)$\" }, float = true, center = true, size = { 1000, 640 } })"]
     }
     Component.onCompleted: {
+        if (picking) showPathBar = false;
+        if (picking && pickSave === false && pickDirs === false) view = "list";
         dirs.running = true; lister.running = true; volProc.running = true;
         if (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") && !Quickshell.env("ISHELL_HARNESS")) rule.running = true;
     }
@@ -646,14 +680,13 @@ ShellRoot {
                 else if (e.key === Qt.Key_Down) { app.moveSel(0, 1, app.view === "icons" ? winRoot.gridCols : 1, shift); e.accepted = true; }
             }
 
-            // ============================================================ sidebar (floating panel, Tahoe)
+            // ============================================================ sidebar (macOS 27: flush to the window edge)
             Rectangle {
                 id: side
-                x: 8; y: 8; width: 236; height: parent.height - 16
-                radius: 20
+                x: 0; y: 0; width: 244; height: parent.height
                 color: app.cSidebar
-                border.width: MacStyle.dark ? 0 : 1; border.color: Qt.rgba(0, 0, 0, 0.05)
                 clip: true
+                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: app.cSep }
 
                 Flickable {
                     anchors { fill: parent; topMargin: 44 }
@@ -742,7 +775,7 @@ ShellRoot {
             // ============================================================ main column
             Item {
                 id: mainCol
-                x: side.x + side.width + 6; width: parent.width - x; height: parent.height
+                x: side.x + side.width; width: parent.width - x; height: parent.height
 
                 // ---- toolbar: macOS 27 kit, XL size: capsules 36 high, 28x28 buttons in groups, 32x28 segments, search 159x36
                 Item {
@@ -860,7 +893,7 @@ ShellRoot {
                 Item {
                     id: content
                     y: bar.height + 1; width: parent.width - (previewPane.visible ? previewPane.width : 0)
-                    height: parent.height - bar.height - 1 - (app.showPathBar ? 28 : 0)
+                    height: parent.height - bar.height - 1 - (app.showPathBar ? 28 : 0) - app.pickBarH
 
                     // one mouse area over both views: it hit-tests the items itself, so a press on the background
                     // can start the rubber band (a GridView / ListView underneath would take the drag to scroll)
@@ -1335,7 +1368,7 @@ ShellRoot {
                                 required property var modelData
                                 width: 88; height: strip.height
                                 readonly property bool cur: gallery.cur !== null && gallery.cur.path === modelData.path
-                                Rectangle { x: 4; y: 8; width: 80; height: 80; radius: 8; color: gCell.cur ? MacStyle.segSel : "transparent"; border.width: gCell.cur ? 2 : 0; border.color: app.cBlue }
+                                Rectangle { x: 4; y: 8; width: 80; height: 80; radius: 8; color: gCell.cur ? MacStyle.sidebarSel : "transparent" }
                                 FileIcon { x: 12; y: 16; size: 64; item: gCell.modelData }
                                 MouseArea {
                                     anchors.fill: parent
@@ -1357,22 +1390,40 @@ ShellRoot {
                     id: previewPane
                     visible: app.showPreview || app.view === "gallery"
                     x: parent.width - width; y: bar.height + 1; width: 300
-                    height: parent.height - bar.height - 1 - (app.showPathBar ? 28 : 0)
+                    height: parent.height - bar.height - 1 - (app.showPathBar ? 28 : 0) - app.pickBarH
                     readonly property var it: app.selItem || (app.view === "gallery" ? gallery.cur : null)
                     property var extra: ({})
+                    property bool more: false
                     onItChanged: { extra = ({}); if (it) { pinfo.command = ["python3", app.ops, "info", it.path]; pinfo.running = false; pinfo.running = true; } }
                     Process { id: pinfo; stdout: StdioCollector { onStreamFinished: { try { previewPane.extra = JSON.parse(text); } catch (e) {} } } }
                     Rectangle { width: 1; height: parent.height; color: app.cSep }
                     Column {
                         visible: previewPane.it !== null
                         x: 16; y: 12; width: parent.width - 32; spacing: 8
-                        FileIcon { anchors.horizontalCenter: parent.horizontalCenter; size: previewPane.it && previewPane.it.kind === "image" ? 250 : 120; item: previewPane.it }
-                        Item { width: 1; height: 6 }
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: previewPane.it ? previewPane.it.label : ""; color: app.cText; font.family: app.font; font.pixelSize: 17; font.weight: Font.DemiBold }
-                        Text { text: previewPane.it ? previewPane.it.ktext + (previewPane.it.size >= 0 ? " - " + app.sizeText(previewPane.it.size) : "") : ""; color: app.cDim; font.family: app.font; font.pixelSize: 14 }
-                        Text { text: "Information"; color: app.cText; font.family: app.font; font.pixelSize: 14; font.weight: Font.DemiBold; topPadding: 8 }
+                        FileIcon { visible: app.view !== "gallery"; anchors.horizontalCenter: parent.horizontalCenter; size: previewPane.it && previewPane.it.kind === "image" ? 250 : 120; item: previewPane.it }
+                        Item { visible: app.view !== "gallery"; width: 1; height: 6 }
+                        Row {   // Gallery (macOS 27): small icon left, name + kind right
+                            visible: app.view === "gallery"; width: parent.width; spacing: 12
+                            FileIcon { size: 40; item: previewPane.it }
+                            Column {
+                                width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                                Text { width: parent.width; elide: Text.ElideRight; text: previewPane.it ? previewPane.it.label : ""; color: app.cText; font.family: app.font; font.pixelSize: 15; font.weight: Font.DemiBold }
+                                Text { text: previewPane.it ? previewPane.it.ktext + (previewPane.it.size >= 0 ? " - " + app.sizeText(previewPane.it.size) : "") : ""; color: app.cDim; font.family: app.font; font.pixelSize: 13 }
+                            }
+                        }
+                        Text { visible: app.view !== "gallery"; width: parent.width; wrapMode: Text.Wrap; text: previewPane.it ? previewPane.it.label : ""; color: app.cText; font.family: app.font; font.pixelSize: 17; font.weight: Font.DemiBold }
+                        Text { visible: app.view !== "gallery"; text: previewPane.it ? previewPane.it.ktext + (previewPane.it.size >= 0 ? " - " + app.sizeText(previewPane.it.size) : "") : ""; color: app.cDim; font.family: app.font; font.pixelSize: 14 }
+                        Item {
+                            width: parent.width; height: 28
+                            Text { anchors { left: parent.left; bottom: parent.bottom } text: "Information"; color: app.cText; font.family: app.font; font.pixelSize: 14; font.weight: Font.DemiBold }
+                            Text {
+                                anchors { right: parent.right; bottom: parent.bottom }
+                                text: previewPane.more ? "Show Less" : "Show More"; color: app.cBlue; font.family: app.font; font.pixelSize: 12
+                                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: previewPane.more = !previewPane.more }
+                            }
+                        }
                         Repeater {
-                            model: previewPane.it ? (previewPane.extra.born ? [{ k: "Created", v: app.dateText(previewPane.extra.born) }] : []).concat([{ k: "Modified", v: app.dateText(previewPane.it.mtime) }]).concat(previewPane.extra.dim ? [{ k: "Dimensions", v: previewPane.extra.dim }] : []).concat(previewPane.it.orig ? [{ k: "Where", v: previewPane.it.orig }] : []) : []
+                            model: previewPane.it ? (previewPane.extra.born ? [{ k: "Created", v: app.dateText(previewPane.extra.born) }] : []).concat([{ k: "Modified", v: app.dateText(previewPane.it.mtime) }]).concat(previewPane.extra.dim ? [{ k: "Dimensions", v: previewPane.extra.dim }] : []).concat(previewPane.it.orig ? [{ k: "Where", v: previewPane.it.orig }] : []).concat(previewPane.more ? [{ k: "Kind", v: previewPane.it.ktext }, { k: "Size", v: previewPane.it.size >= 0 ? app.sizeText(previewPane.it.size) : "—" }, { k: "Location", v: previewPane.it.path.replace(/\/[^\/]*$/, "") || "/" }] : []) : []
                             delegate: Row {
                                 required property var modelData
                                 width: previewPane.width - 32; spacing: 10
@@ -1457,11 +1508,37 @@ ShellRoot {
                     }
                 }
 
+                // ---- picker bar (portal FileChooser): Cancel / Open at the bottom, like a macOS open panel
+                Rectangle {
+                    visible: app.picking
+                    z: 200; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: app.pickBarH
+                    color: app.cToolbar
+                    Rectangle { width: parent.width; height: 1; color: MacStyle.panelEdge }
+                    Text { visible: !app.pickSave; x: 16; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; elide: Text.ElideMiddle
+                        text: app.pickDirs ? "Choose a folder" : app.selPaths.length > 1 ? app.selPaths.length + " items selected" : app.pickGlobs.length ? "Only " + app.pickGlobs.join(", ") + " files can be chosen" : ""
+                        color: app.cText; opacity: 0.6; font.family: app.font; font.pixelSize: 12 }
+                    Rectangle {
+                        visible: app.pickSave; x: 16; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 230; height: 28; radius: 8; color: MacStyle.field
+                        TextInput { anchors { fill: parent; leftMargin: 10; rightMargin: 10 } verticalAlignment: TextInput.AlignVCenter; clip: true
+                            text: app.pickName; onTextEdited: app.pickName = text; color: app.cText; font.family: app.font; font.pixelSize: 13
+                            Keys.onReturnPressed: app.pickConfirm(); Keys.onEscapePressed: Qt.quit() }
+                    }
+                    Row {
+                        anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } spacing: 10
+                        Rectangle { width: 82; height: 28; radius: 14; color: MacStyle.field
+                            Text { anchors.centerIn: parent; text: "Cancel"; color: app.cText; font.family: app.font; font.pixelSize: 13 }
+                            MouseArea { anchors.fill: parent; onClicked: Qt.quit() } }
+                        Rectangle { width: 92; height: 28; radius: 14; color: app.cBlue
+                            Text { anchors.centerIn: parent; text: app.pickLabel; color: "white"; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            MouseArea { anchors.fill: parent; onClicked: app.pickConfirm() } }
+                    }
+                }
+
                 // ---- operation progress (copy / move / ...): skeleton-style bar when the size is unknown, never a spinner
                 Rectangle {
                     id: progBox
                     visible: app.opBusy
-                    z: 150; anchors { right: parent.right; bottom: parent.bottom; rightMargin: 16; bottomMargin: (app.showPathBar ? 28 : 0) + 14 }
+                    z: 150; anchors { right: parent.right; bottom: parent.bottom; rightMargin: 16; bottomMargin: (app.showPathBar ? 28 : 0) + app.pickBarH + 14 }
                     width: 280; height: 62; radius: 14
                     color: MacStyle.panel; border.width: 1; border.color: MacStyle.panelEdge
                     Text { x: 14; y: 10; width: parent.width - 70; elide: Text.ElideRight; text: app.opLabel; color: app.cText; font.family: app.font; font.pixelSize: 12; font.weight: Font.DemiBold }

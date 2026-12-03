@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Open iShell's Airdrop: reuse the running one (IPC) or start it. `ishell-airdrop [send|inbox|devices|settings]` picks the view.
+set -eu
+D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+F="$D/airdrop.qml"
+if [ "${1:-}" = "--file" ]; then   # ishell-airdrop --file <path>: open the send view with that file ready
+    qs -p "$F" ipc call airdrop send "$2" >/dev/null 2>&1 && exit 0
+    export ISHELL_AIRDROP_FILE="$2"; exec qs -p "$F" --no-duplicate
+fi
+V="${1:-}"
+if [ -n "$V" ]; then qs -p "$F" ipc call airdrop goto "$V" >/dev/null 2>&1 && exit 0
+else qs -p "$F" ipc call airdrop show >/dev/null 2>&1 && exit 0; fi
+exec qs -p "$F" --no-duplicate

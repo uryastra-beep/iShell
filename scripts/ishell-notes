@@ -2,5 +2,10 @@
 # Native standalone Notes. No automatic demonstrations or file indexing.
 D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 F="$D/notes.qml"
-qs -p "$F" ipc call notes show >/dev/null 2>&1 && exit 0
+if [ "$#" -gt 0 ]; then
+    qs -p "$F" ipc call notes openNote "$1" >/dev/null 2>&1 && exit 0
+    export ISHELL_NOTES_SELECT="$1"
+else
+    qs -p "$F" ipc call notes show >/dev/null 2>&1 && exit 0
+fi
 exec qs -p "$F" --no-duplicate

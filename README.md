@@ -19,6 +19,7 @@ This is the **public source preview** for Hyprland. It is a separate edition fro
 | Files & writing | Finder, TextEdit, Preview, Notes and Freeform |
 | Planning | Calendar and Reminders with local stores |
 | Media | Photos, Voice Memos and the music island |
+| Sharing | AirDrop-style window to send and receive files with phones and PCs over LocalSend (optional daemon, see below) |
 | Appearance | Light/dark appearance, accent colors, glass options and desktop widgets |
 
 <p><img src="https://ishell-web.vercel.app/assets/finder-desktop-CQa7qO2M.png" alt="Finder on the original iShell desktop" width="100%"></p>
@@ -77,7 +78,27 @@ Alternatively, `bash install.sh --hypr` adds the line to an existing Lua config 
 
 Settings live under `~/.config/ishell`. Notes, reminders and other app data use local stores under your data directory. The public Dock and island use iShell’s own settings file and process paths instead of replacing an Astrax configuration.
 
-Weather and other explicitly used online features may contact their providers. This is not a claim that every feature runs offline. The public edition does not bundle AirDrop, CoModel, the personal Siri/voice assistant, private startup/bootloader changes, personal configuration, Apple fonts, or Apple icon/wallpaper packs.
+## AirDrop (first demo)
+
+A native QML window that looks like Finder > AirDrop. It sends files to LocalSend devices (iPhone via the LocalSend app, Android, other PCs) and manages what you received. It is a first demo: it was tested on the development host with a phone, not on a clean machine.
+
+**How it works**
+
+1. `scripts/airdrop/receiver.py` is a small stdlib-Python daemon that speaks the LocalSend v2 protocol (HTTPS on port 53317 with a self-signed certificate, multicast discovery). It receives files into `~/Airdrop`, sends files to other devices, remembers blocked and priority devices, and exposes a private control API on the Unix socket `$XDG_RUNTIME_DIR/airdrop.sock` (mode 0600).
+2. `airdrop.qml` (the window) only talks to that socket: the radar shows nearby devices, you drop or pick files and click a device to send, and the Received tab lists what arrived. Settings cover your device name, manual accept (Accept / Decline) and which devices to block or prioritise.
+3. If the iShell Dynamic Island is running, the daemon writes "Receiving…", request and "received" cards to its events file. Without the island everything still works, you just get no cards.
+4. To send from an iPhone without installing anything, the daemon also gives you a private `/u/<token>` URL for an iOS Shortcut ("Get Contents of URL"); the URL is shown in Settings.
+
+**Install and use**
+
+```sh
+bash install.sh --airdrop      # installs the user service localsend-airdrop (needs python3, openssl, curl)
+ishell airdrop                 # open the window (also: ishell airdrop-service status|start|stop|uninstall)
+```
+
+Open port 53317 (tcp and udp) for your LAN. Do not run the LocalSend desktop app at the same time: both want that port. Received files older than 30 days go to the trash.
+
+Weather and other explicitly used online features may contact their providers. This is not a claim that every feature runs offline. The public edition does not bundle CoModel, the personal Siri/voice assistant, private startup/bootloader changes, personal configuration, Apple fonts, or Apple icon/wallpaper packs.
 
 ## What has been checked
 

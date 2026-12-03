@@ -101,7 +101,7 @@ ShellRoot {
             RowLayout {
                 anchors.fill:parent;spacing:0
                 Rectangle {
-                    visible:app.sidebar;Layout.preferredWidth:window.width<850?270:300;Layout.fillHeight:true;Layout.margins:8;radius:20;color:RemindersStyle.sidebar
+                    visible:app.sidebar;Layout.preferredWidth:window.width<850?270:300;Layout.fillHeight:true;color:RemindersStyle.sidebar
                     ColumnLayout {
                         anchors.fill:parent;anchors.margins:14;spacing:10
                         RowLayout{Layout.fillWidth:true;Item{Layout.fillWidth:true}RemindersButton{symbol:"plus";text:"Añadir lista";onClicked:{listPopup.editId="";listName.text="";listPopup.open();}}RemindersButton{symbol:"sidebar.left";text:"Ocultar barra lateral";onClicked:app.sidebar=false}}

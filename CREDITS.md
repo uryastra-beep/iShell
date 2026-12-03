@@ -12,3 +12,6 @@ This source snapshot is maintained by Ury. Astrax-derived components carry AGPL-
 - **Showcase images:** README images are remote screenshots of the author's development desktop on the project website. They are not the wallpaper/icon files shipped by this source edition.
 
 Private AirDrop/CoModel/voice-assistant integrations, commercial Canopy reference materials, bootloader changes, reference images, machine-specific paths, caches and embedded Apple artwork packs are excluded. Existing fonts are resolved from the system.
+
+## AirDrop demo
+`scripts/airdrop/receiver.py` is own code that implements the open LocalSend v2 protocol (localsend.org, Apache-2.0) so iShell can talk to the LocalSend apps. It is not affiliated with LocalSend or Apple. The Finder > AirDrop look is recreated from reference screenshots.

@@ -191,10 +191,10 @@ ShellRoot {
             Rectangle {
                 id: side
                 visible: app.sidebar && app.kind !== "none"
-                x: 8; y: 8; width: 208; height: parent.height - 16
-                radius: 20; color: MacStyle.sidebar
-                border.width: MacStyle.dark ? 0 : 1; border.color: Qt.rgba(0, 0, 0, 0.05)
+                x: 0; y: 0; width: 216; height: parent.height
+                color: MacStyle.sidebar
                 clip: true
+                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: MacStyle.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.08) }
                 ListView {
                     id: thumbs
                     anchors { fill: parent; topMargin: 52; bottomMargin: 10 }
@@ -249,7 +249,7 @@ ShellRoot {
             // ============================================================ toolbar
             Item {
                 id: bar
-                x: app.sidebar && app.kind !== "none" ? side.x + side.width + 6 : 8
+                x: app.sidebar && app.kind !== "none" ? side.x + side.width + 8 : 8
                 width: parent.width - x - (app.inspector ? insp.width + 14 : 0); height: 52
                 z: 5
 

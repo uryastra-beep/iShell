@@ -14,10 +14,19 @@ Item {
         { title: "Sin conexión", note: "", list: all.filter(d => !d.online && !d.priority && !d.blocked) },
         { title: "Bloqueados", note: "Todo lo que envíen se rechaza automáticamente.", list: all.filter(d => d.blocked) }
     ].filter(s => s.list.length)
-    readonly property var rows: {
+    // same as the radar: the rows array must keep its identity while nothing visible changed, or every row (and avatar) is rebuilt on each poll
+    readonly property var rawRows: {
         const out = [];
         for (const s of sections) { out.push({ head: s.title, note: s.note }); for (const d of s.list) out.push({ d: d }); }
         return out;
+    }
+    property var rows: []
+    property string rowSig: "\u0000"
+    onRawRowsChanged: syncRows()
+    Component.onCompleted: syncRows()
+    function syncRows() {
+        const sig = rawRows.map(r => r.head ? "#" + r.head : [r.d.fp, r.d.alias, r.d.model, r.d.type, r.d.online, r.d.priority, r.d.blocked, r.d.ip, r.d.online ? 0 : Math.floor((r.d.seen || 0) / 60)].join("|")).join(";");
+        if (sig !== rowSig) { rowSig = sig; rows = rawRows; }
     }
     function sub(d) { return [d.model || (d.type === "mobile" ? "Móvil" : d.type), d.online ? d.ip : (d.seen ? "visto " + Fmt.ago(d.seen) : "")].filter(x => x).join(" · "); }
     function act(d, a) {
@@ -56,7 +65,7 @@ Item {
                 x: 16; width: parent.width - 32; height: 56; radius: 8
                 color: rma.containsMouse ? AirStyle.hover : "transparent"
                 MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true }
-                AirAvatar { x: 8; y: 8; size: 40; device: row.d || ({}) }
+                AirAvatar { x: 8; y: 8; size: 40; device: row.d || ({}); photoUrl: row.d ? v.app.photoUrl(row.d) : "" }
                 Column {
                     x: 60; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60 - 190
                     Text { width: parent.width; text: row.d ? row.d.alias : ""; elide: Text.ElideRight; color: AirStyle.text; font.family: AirStyle.font; font.pixelSize: AirStyle.tLg; font.weight: Font.Medium }
@@ -81,8 +90,8 @@ Item {
                         AirMenu {
                             id: menu; parent: more; minWidth: 200
                             x: more.width - width; y: more.height + 4
-                            items: row.d ? [{ label: row.d.blocked ? "Desbloquear" : "Bloquear dispositivo", icon: "xmark" }, { sep: true }, { label: "Olvidar dispositivo", icon: "trash", tone: "bad" }] : []
-                            onChosen: i => { if (i === 0) v.act(row.d, row.d.blocked ? "unblock" : "block"); else v.forgetting = row.d; }
+                            items: row.d ? [{ label: "Poner foto…", icon: "photo" }, { label: "Quitar foto", icon: "trash" }, { sep: true }, { label: row.d.blocked ? "Desbloquear" : "Bloquear dispositivo", icon: "xmark" }, { sep: true }, { label: "Olvidar dispositivo", icon: "trash", tone: "bad" }] : []
+                            onChosen: i => { if (i === 0) v.app.choosePhoto(row.d); else if (i === 1) v.app.removePhoto(row.d); else if (i === 3) v.act(row.d, row.d.blocked ? "unblock" : "block"); else if (i === 5) v.forgetting = row.d; }
                         }
                     }
                 }

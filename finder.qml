@@ -17,27 +17,59 @@ ShellRoot {
     // ---- state
     property string path: Quickshell.env("FINDER_PATH") || Quickshell.env("HOME")
     // ---- picker mode (xdg-desktop-portal FileChooser): FINDER_PICK_OUT=<result json file>; set by scripts/ishell-portal.py
-    readonly property string pickOut: Quickshell.env("FINDER_PICK_OUT") || ""
+    // Normal launches are RESIDENT: closing the window only hides it (the process stays, so the next open is instant instead of a 3-10 s cold
+    // start), and the poll timers stop while it is hidden. `ishell-finder --warm` starts it hidden (FINDER_HIDDEN=1). A portal picker
+    // instance (FINDER_PICK_OUT set) is not resident: it quits when done. A resident Finder can also be turned into a picker at runtime:
+    //   qs -p finder.qml ipc call finder.pick start <out.json> <multi 0|1> <dirs 0|1> <title> <label>     (Airdrop uses it to attach files)
+    readonly property bool resident: (Quickshell.env("FINDER_PICK_OUT") || "") === "" && !Quickshell.env("ISHELL_HARNESS")
+    property bool winVisible: Quickshell.env("FINDER_HIDDEN") !== "1"
+    property string pickOut: Quickshell.env("FINDER_PICK_OUT") || ""
     readonly property bool picking: pickOut !== ""
-    readonly property bool pickMulti: Quickshell.env("FINDER_PICK_MULTI") === "1"
-    readonly property bool pickDirs: Quickshell.env("FINDER_PICK_DIRS") === "1"
-    readonly property bool pickSave: Quickshell.env("FINDER_PICK_SAVE") === "1"
-    readonly property string pickLabel: Quickshell.env("FINDER_PICK_LABEL") || (pickSave ? "Save" : pickDirs ? "Choose" : "Open")
-    readonly property string pickTitle: Quickshell.env("FINDER_PICK_TITLE") || ""
-    readonly property var pickGlobs: (Quickshell.env("FINDER_PICK_GLOBS") || "").split("|").filter(g => g !== "")
+    property bool pickMulti: Quickshell.env("FINDER_PICK_MULTI") === "1"
+    property bool pickDirs: Quickshell.env("FINDER_PICK_DIRS") === "1"
+    property bool pickSave: Quickshell.env("FINDER_PICK_SAVE") === "1"
+    property string pickLabelV: Quickshell.env("FINDER_PICK_LABEL") || ""
+    readonly property string pickLabel: pickLabelV !== "" ? pickLabelV : (pickSave ? "Save" : pickDirs ? "Choose" : "Open")
+    property string pickTitle: Quickshell.env("FINDER_PICK_TITLE") || ""
+    property var pickGlobs: (Quickshell.env("FINDER_PICK_GLOBS") || "").split("|").filter(g => g !== "")
+    property string viewBeforePick: "icons"
+    property bool pathBarBeforePick: true
+    function startPick(out, multi, dirs, title, label) {
+        if (picking) endPick(false);
+        viewBeforePick = view; pathBarBeforePick = showPathBar;
+        pickOut = out; pickMulti = multi; pickDirs = dirs; pickSave = false; pickTitle = title; pickLabelV = label; pickGlobs = [];
+        showPathBar = false; if (!dirs) view = "list";
+        sel = ({}); winVisible = true;
+    }
+    function endPick(hide) {   // back to a normal Finder window
+        pickOut = ""; pickMulti = false; pickDirs = false; pickSave = false; pickTitle = ""; pickLabelV = ""; pickGlobs = [];
+        view = viewBeforePick; showPathBar = pathBarBeforePick; sel = ({});
+        if (hide) winVisible = false;
+    }
+    function leave() {   // close / cancel / done
+        if (!resident && !pickOutResident) { Qt.quit(); return; }
+        if (picking && pickOutResident) { endPick(true); return; }
+        winVisible = false;
+    }
+    property bool pickOutResident: false
     readonly property var pickRe: pickGlobs.length ? new RegExp("^(" + pickGlobs.map(g => g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")).join("|") + ")$", "i") : null
     readonly property int pickBarH: picking ? 58 : 0
     property string pickName: Quickshell.env("FINDER_PICK_NAME") || ""
     function pickDone(paths) {
+        pickOutResident = resident;
         pickWrite.command = ["sh", "-c", "printf '%s' \"$1\" > \"$2\"", "x", JSON.stringify({ paths: paths }), pickOut];
         pickWrite.running = true;
     }
-    Process { id: pickWrite; onExited: Qt.quit() }
+    Process { id: pickWrite; onExited: app.leave() }
     function pickConfirm() {
         if (pickSave) { if (pickName.trim() !== "") pickDone([path + "/" + pickName.trim()]); return; }
         const ps = selPaths.filter(p => { const it = itemFor(p); return it && (pickDirs ? it.kind === "dir" : it.kind !== "dir"); });
         if (ps.length) pickDone(pickMulti ? ps : [ps[0]]);
         else if (pickDirs && !isTrash && !isRecents && !isTagView) pickDone([path]);
+    }
+    function cancelPick() {   // a resident picker answers "no files" so the caller stops waiting; a portal picker just exits (no file = cancelled)
+        if (resident && pickOutResident) { pickWrite.command = ["sh", "-c", "printf '%s' \"$1\" > \"$2\"", "x", JSON.stringify({ paths: [] }), pickOut]; pickWrite.running = true; }
+        else Qt.quit();
     }
     property var backStack: []
     property var fwdStack: []
@@ -524,7 +556,9 @@ ShellRoot {
         function back(): void { app.goBack(); }
         function forward(): void { app.goFwd(); }
         function up(): void { app.goUp(); }
-        function goTo(p: string): void { app.go(p); }
+        function show(): void { app.winVisible = true; }
+        function ping(): void { }
+        function goTo(p: string): void { app.winVisible = true; app.go(p); }
         function goToFolder(): void { app.goOpen = true; }
         function goPlace(n: string): void {
             const m = ({ documents: app.xdg.DOCUMENTS, desktop: app.xdg.DESKTOP, downloads: app.xdg.DOWNLOAD, movies: app.xdg.VIDEOS,
@@ -537,7 +571,11 @@ ShellRoot {
         function togglePathBar(): void { app.showPathBar = !app.showPathBar; }
         function togglePreview(): void { app.showPreview = !app.showPreview; }
         function find(): void { searchIn.forceActiveFocus(); }
-        function closeWindow(): void { Qt.quit(); }
+        function closeWindow(): void { app.leave(); }
+    }
+    IpcHandler {
+        target: "finder.pick"
+        function start(out: string, multi: string, dirs: string, title: string, label: string): void { app.pickOutResident = true; app.startPick(out, multi === "1", dirs === "1", title, label); }
     }
 
     // harness-only IPC (screen harness, tests/harness): not registered in the normal app
@@ -585,7 +623,8 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 2000; running: true; repeat: true; onTriggered: lister.running = true }
+    Timer { interval: 2000; running: app.winVisible; repeat: true; onTriggered: lister.running = true }
+    onWinVisibleChanged: if (winVisible) { lister.running = true; volProc.running = true; }
     function toggleHidden() { showHidden = !showHidden; lastJson = ""; lister.running = false; lister.running = true; }
     Process {
         id: dirs
@@ -603,7 +642,7 @@ ShellRoot {
         command: ["python3", app.ops, "volumes"]
         stdout: StdioCollector { onStreamFinished: { try { app.volumes = JSON.parse(text); } catch (e) {} } }
     }
-    Timer { interval: 5000; running: true; repeat: true; onTriggered: volProc.running = true }
+    Timer { interval: 5000; running: app.winVisible; repeat: true; onTriggered: volProc.running = true }
     // recursive search ("This Folder"): starts after a short pause so typing stays smooth
     Timer { id: searchDebounce; interval: 350; onTriggered: { if (app.query.trim().length >= 2) { searchProc.command = ["python3", app.ops, "search-items", app.isRecents || app.isTrash ? app.home : app.path, app.query.trim()]; searchProc.running = false; searchProc.running = true; } } }
     onQueryChanged: { if (query.trim().length >= 2) searchDebounce.restart(); else searchItems = []; }
@@ -626,8 +665,8 @@ ShellRoot {
         title: app.title
         implicitWidth: 1000; implicitHeight: 640
         color: app.cContent
-        visible: true
-        onClosed: Qt.quit()
+        visible: app.winVisible
+        onClosed: { if (app.picking) app.cancelPick(); else if (app.resident) app.winVisible = false; else Qt.quit(); }
 
         Item {
             id: winRoot
@@ -1521,13 +1560,13 @@ ShellRoot {
                         visible: app.pickSave; x: 16; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 230; height: 28; radius: 8; color: MacStyle.field
                         TextInput { anchors { fill: parent; leftMargin: 10; rightMargin: 10 } verticalAlignment: TextInput.AlignVCenter; clip: true
                             text: app.pickName; onTextEdited: app.pickName = text; color: app.cText; font.family: app.font; font.pixelSize: 13
-                            Keys.onReturnPressed: app.pickConfirm(); Keys.onEscapePressed: Qt.quit() }
+                            Keys.onReturnPressed: app.pickConfirm(); Keys.onEscapePressed: app.cancelPick() }
                     }
                     Row {
                         anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } spacing: 10
                         Rectangle { width: 82; height: 28; radius: 14; color: MacStyle.field
                             Text { anchors.centerIn: parent; text: "Cancel"; color: app.cText; font.family: app.font; font.pixelSize: 13 }
-                            MouseArea { anchors.fill: parent; onClicked: Qt.quit() } }
+                            MouseArea { anchors.fill: parent; onClicked: app.cancelPick() } }
                         Rectangle { width: 92; height: 28; radius: 14; color: app.cBlue
                             Text { anchors.centerIn: parent; text: app.pickLabel; color: "white"; font.family: app.font; font.pixelSize: 13; font.weight: Font.DemiBold }
                             MouseArea { anchors.fill: parent; onClicked: app.pickConfirm() } }

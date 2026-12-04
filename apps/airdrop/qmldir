@@ -18,3 +18,5 @@ RadarView 1.0 RadarView.qml
 ReceivedView 1.0 ReceivedView.qml
 DevicesView 1.0 DevicesView.qml
 SettingsView 1.0 SettingsView.qml
+AirSpark 1.0 AirSpark.qml
+AirSideRow 1.0 AirSideRow.qml

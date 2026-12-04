@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../mac"
+import "../../"
 
 // Settings: this computer, reception, files, iPhone shortcut. Grouped rows like macOS.
 Item {
@@ -43,7 +44,8 @@ Item {
             Grp { text: "Este equipo" }
             Rectangle {
                 width: parent.width; height: 56; radius: 10; color: AirStyle.surface; border.width: 1; border.color: AirStyle.line
-                Lab { x: 16; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 260; k: "Nombre"; d: "Así te ven los demás dispositivos." }
+                AirAvatar { x: 16; anchors.verticalCenter: parent.verticalCenter; size: 36; device: ({ alias: nameField.text, type: "mobile" }); photoUrl: Settings.accountPhoto !== "" ? "file://" + Settings.accountPhoto : "" }
+                Lab { x: 62; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 306; k: "Nombre"; d: "Así te ven los demás dispositivos." }
                 AirField { id: nameField; search: false; alignRight: true; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } onAccepted: { v.commitName(); } onFocusedChanged: if (!focused) v.commitName() }
             }
 

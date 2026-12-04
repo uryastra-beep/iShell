@@ -110,7 +110,10 @@ ColumnLayout {
                 required property int index
                 width: parent.width; height: 56
                 Rectangle { visible: index > 0; anchors { left: parent.left; leftMargin: 14; right: parent.right; top: parent.top } height: 1; color: Pal.separator }
-                Column { anchors { left: parent.left; leftMargin: 14; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                // a phone wears the Apple Account picture (same as in Airdrop); a device can carry its own "photo" in settings.json
+                readonly property string devPhoto: modelData.photo ? modelData.photo : (/iphone|ipad|phone|android/i.test((modelData.model || "") + " " + (modelData.name || "")) ? Settings.accountPhoto : "")
+                Avatar { id: devAv; visible: devPhoto !== ""; x: 14; anchors.verticalCenter: parent.verticalCenter; size: 36; photo: devPhoto; label: modelData.name || "" }
+                Column { anchors { left: parent.left; leftMargin: devPhoto !== "" ? 62 : 14; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                     Text { width: parent.width; text: modelData.name || ""; elide: Text.ElideRight; color: Pal.text; font.family: Pal.font; font.pixelSize: 13 }
                     Text { width: parent.width; elide: Text.ElideRight; color: Pal.dim; font.family: Pal.font; font.pixelSize: 11
                            text: modelData.model === "this" ? (pane.pcModel !== "" ? I18n.tr("This") + " " + pane.pcModel : I18n.tr("This PC")) : (modelData.model || "") } }

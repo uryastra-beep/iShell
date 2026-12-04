@@ -1411,6 +1411,35 @@ ROUTES = {"/api/send": r_send, "/api/cancel": r_cancel, "/api/device": r_device,
 
 
 # ------------------------------------------------------------------ cleanup
+ACTIVE_STATES = ("queued", "pending", "waiting", "receiving", "sending")
+
+
+def liveness_loop():
+    """A phone that is switched off (or whose LocalSend is closed) sends no goodbye, so "seen < ONLINE_FOR" kept it nearby for
+    up to 3 minutes. Probe the devices that count as nearby every 8 s; two misses in a row (and no transfer with it) = gone."""
+    fails = {}
+    while True:
+        time.sleep(8)
+        now = time.time()
+        with P_LOCK:
+            peers = list(PEERS.items())
+        busy = {t.get("fp") for t in list(TRANSFERS.values()) if t.get("state") in ACTIVE_STATES}
+        for fp, p in peers:
+            if now - p.get("seen", 0) >= ONLINE_FOR or fp in busy:
+                fails.pop(fp, None)
+                continue
+            if probe(p["ip"], p.get("port") or 53317, p.get("protocol") or "https"):
+                fails.pop(fp, None)
+                continue
+            fails[fp] = fails.get(fp, 0) + 1
+            if fails[fp] >= 2:
+                fails.pop(fp, None)
+                with P_LOCK:
+                    if fp in PEERS and PEERS[fp] is p:
+                        PEERS[fp]["seen"] = 0
+                log("device gone:", p.get("alias"), p.get("ip"))
+
+
 def cleanup_loop():
     """Trash files older than retention_days. Files moved out of the folder are untouched."""
     while True:
@@ -1467,6 +1496,7 @@ def main():
     if not TEST:
         threading.Thread(target=discovery, daemon=True).start()
         threading.Thread(target=cleanup_loop, daemon=True).start()
+        threading.Thread(target=liveness_loop, daemon=True).start()
     log(f"Airdrop daemon '{CFG['alias']}' on :{PORT} -> {dest()} (fp {CFG['fp'][:12]}), api {SOCK}")
     srv.serve_forever()
 

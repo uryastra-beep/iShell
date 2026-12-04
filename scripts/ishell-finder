@@ -1,6 +1,13 @@
 #!/bin/sh
 # Open iShell's Finder at a folder: reuse the running one (IPC) or start it there.
+# The Finder stays resident after its window is closed (it only hides), so every open after the first is instant.
+#   ishell-finder [path]   open at path        ishell-finder --warm   start it hidden (no window) so the first open is instant too
 D=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 F="$D/finder.qml"
+if [ "${1:-}" = "--warm" ]; then
+    qs -p "$F" ipc call finder ping >/dev/null 2>&1 && exit 0
+    FINDER_HIDDEN=1 setsid -f qs -p "$F" --no-duplicate >/dev/null 2>&1
+    exit 0
+fi
 P="${1:-$HOME}"
 qs -p "$F" ipc call finder goTo "$P" >/dev/null 2>&1 || FINDER_PATH="$P" setsid -f qs -p "$F" --no-duplicate >/dev/null 2>&1
